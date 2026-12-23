@@ -7,7 +7,7 @@ CI: [GitHub Actions runs](https://github.com/palkitrathod/Script_Assist_Ass/acti
 
 ## Setup (under 5 minutes)
 
-Needs Node 18+ (CI and my runs use Node 22).
+Needs Node 20 or newer (Playwright 1.66 requires it; Node 18 is end-of-life). CI and local runs use Node 22.
 
 ```bash
 npm ci
