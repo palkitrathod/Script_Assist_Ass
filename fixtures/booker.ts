@@ -26,15 +26,20 @@ interface TestFixtures {
   client: BookingClient;
   /** Client holding a valid token. */
   authClient: BookingClient;
+  token: string;
   bookings: Bookings;
 }
 
-export const test = base.extend<TestFixtures, { token: string }>({
-  token: [
+async function createToken(client: BookingClient): Promise<string> {
+  const response = await client.auth(requireEnv('BOOKER_USERNAME'), requireEnv('BOOKER_PASSWORD'));
+  return tokenSchema.parse(await response.json()).token;
+}
+
+export const test = base.extend<TestFixtures, { serviceAwake: void }>({
+  serviceAwake: [
     async ({ playwright }, use, workerInfo) => {
       const request = await playwright.request.newContext({
         baseURL: workerInfo.project.use.baseURL,
-        extraHTTPHeaders: workerInfo.project.use.extraHTTPHeaders,
       });
       const client = new BookingClient(request);
 
@@ -45,22 +50,20 @@ export const test = base.extend<TestFixtures, { token: string }>({
         })
         .toBe(201);
 
-      const response = await client.auth(
-        requireEnv('BOOKER_USERNAME'),
-        requireEnv('BOOKER_PASSWORD'),
-      );
-      const { token } = tokenSchema.parse(await response.json());
       await request.dispose();
-      await use(token);
+      await use();
     },
-    { scope: 'worker', timeout: WAKE_TIMEOUT_MS + 30_000 },
+    { scope: 'worker', auto: true, timeout: WAKE_TIMEOUT_MS + 30_000 },
   ],
+
+  // A token per test: the service's periodic reset invalidates earlier tokens.
+  token: async ({ client }, use) => use(await createToken(client)),
 
   client: async ({ request }, use) => use(new BookingClient(request)),
 
   authClient: async ({ client, token }, use) => use(client.withToken(token)),
 
-  bookings: async ({ client, authClient }, use) => {
+  bookings: async ({ client }, use) => {
     const ids: number[] = [];
 
     // Everything after use() runs whether the test passed or failed.
@@ -80,10 +83,13 @@ export const test = base.extend<TestFixtures, { token: string }>({
       },
     });
 
+    if (ids.length === 0) return;
+    // Authenticate again: a token from before the test may have been wiped by a reset.
+    const cleaner = client.withToken(await createToken(client));
     const failures: string[] = [];
     for (const id of ids) {
-      const status = (await authClient.delete(id)).status();
-      // 201 = deleted now, 405 = the test had already deleted it.
+      const status = (await cleaner.delete(id)).status();
+      // 201 = deleted now, 405 = already gone (deleted by the test or wiped by a reset).
       if (status !== 201 && status !== 405) failures.push(`booking ${id}: HTTP ${status}`);
     }
     expect(failures, 'test data cleanup').toEqual([]);

@@ -23,6 +23,9 @@ export default defineConfig({
   },
   projects: selectedApps().map(([name, app]) => ({
     name: `${name}-${app.kind}`,
+    // Restful-Booker wipes data and tokens every 10 minutes, which can land mid-test.
+    // One local retry covers that; Playwright still reports the test as "flaky".
+    ...(app.kind === 'api' && !isCI ? { retries: 1 } : {}),
     testMatch: app.testMatch.map((glob) => `**/${glob}`),
     use: {
       baseURL: requireEnv(app.baseURLEnv),
