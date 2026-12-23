@@ -1,4 +1,4 @@
-import { type Browser, type BrowserContextOptions } from '@playwright/test';
+import type { Browser, BrowserContext } from '@playwright/test';
 import type { SauceRole } from '../config/apps';
 import { requireEnv } from '../config/env';
 import { CartPage } from '../pages/saucedemo/CartPage';
@@ -8,14 +8,19 @@ import { LoginPage } from '../pages/saucedemo/LoginPage';
 import { ProductPage } from '../pages/saucedemo/ProductPage';
 import { test as base } from './base';
 
-type StorageState = Exclude<BrowserContextOptions['storageState'], string | undefined>;
+// A session is the cookies and local storage of a logged-in browser.
+type Session = Awaited<ReturnType<BrowserContext['storageState']>>;
+interface SavedSession {
+  session: Session;
+  createdAt: number;
+}
 
-// Sauce Demo's session cookie lives for 10 minutes; log in again before it can expire.
+// The site's login cookie lasts 10 minutes, so log in again after 8.
 const SESSION_MAX_AGE_MS = 8 * 60_000;
-// performance_glitch_user needs about 5s to render after login.
+// performance_glitch_user takes about 5s to load after login.
 const LOGIN_TIMEOUT_MS = 20_000;
 
-async function logIn(browser: Browser, baseURL: string, role: SauceRole): Promise<StorageState> {
+async function logIn(browser: Browser, baseURL: string, role: SauceRole): Promise<Session> {
   const context = await browser.newContext({ baseURL, storageState: undefined });
   try {
     const page = await context.newPage();
@@ -29,8 +34,8 @@ async function logIn(browser: Browser, baseURL: string, role: SauceRole): Promis
   }
 }
 
-interface TestFixtures {
-  /** Set with test.use({ role }) to start already logged in. null means logged out. */
+interface PageFixtures {
+  /** Use test.use({ role }) to start a test already logged in. */
   role: SauceRole | null;
   loginPage: LoginPage;
   inventoryPage: InventoryPage;
@@ -39,33 +44,29 @@ interface TestFixtures {
   checkoutPage: CheckoutPage;
 }
 
+// Shared by all tests in one worker.
 interface WorkerFixtures {
-  authState: (role: SauceRole) => Promise<StorageState>;
+  savedSessions: Map<SauceRole, SavedSession>;
 }
 
-export const test = base.extend<TestFixtures, WorkerFixtures>({
-  authState: [
-    async ({ browser }, use, workerInfo) => {
-      const baseURL = workerInfo.project.use.baseURL;
-      if (!baseURL) throw new Error('baseURL is not configured');
-      const cache = new Map<SauceRole, { state: StorageState; createdAt: number }>();
-
-      await use(async (role) => {
-        const cached = cache.get(role);
-        if (cached && Date.now() - cached.createdAt < SESSION_MAX_AGE_MS) return cached.state;
-        const createdAt = Date.now();
-        const state = await logIn(browser, baseURL, role);
-        cache.set(role, { state, createdAt });
-        return state;
-      });
-    },
-    { scope: 'worker' },
-  ],
+export const test = base.extend<PageFixtures, WorkerFixtures>({
+  savedSessions: [async ({}, use) => use(new Map()), { scope: 'worker' }],
 
   role: [null, { option: true }],
 
-  storageState: async ({ role, authState }, use) => {
-    await use(role ? await authState(role) : undefined);
+  // Playwright opens each test's browser with this session.
+  storageState: async ({ role, savedSessions, browser, baseURL }, use) => {
+    if (!role) {
+      await use(undefined); // logged out
+      return;
+    }
+
+    let saved = savedSessions.get(role);
+    if (!saved || Date.now() - saved.createdAt > SESSION_MAX_AGE_MS) {
+      saved = { session: await logIn(browser, baseURL!, role), createdAt: Date.now() };
+      savedSessions.set(role, saved);
+    }
+    await use(saved.session);
   },
 
   loginPage: async ({ page }, use) => use(new LoginPage(page)),

@@ -1,10 +1,10 @@
 import { apps } from '../../config/apps';
 import { expect, test } from '../../fixtures/todomvc';
-import { buildTodoTitles } from '../../test-data/todos';
+import { buildTodoTitle } from '../../test-data/todos';
 
 test.describe('TodoMVC', { tag: [...apps.todomvc.tags] }, () => {
   test('adds todos and counts them', { tag: ['@smoke', '@regression'] }, async ({ todoPage }) => {
-    const titles = buildTodoTitles(2);
+    const titles = [buildTodoTitle(), buildTodoTitle()];
 
     await todoPage.add(...titles);
 
@@ -13,7 +13,8 @@ test.describe('TodoMVC', { tag: [...apps.todomvc.tags] }, () => {
   });
 
   test('filters active and completed todos', { tag: '@regression' }, async ({ todoPage }) => {
-    const [done, open] = buildTodoTitles(2) as [string, string];
+    const done = buildTodoTitle();
+    const open = buildTodoTitle();
     await todoPage.add(done, open);
     await todoPage.toggle(done).check();
     await expect(todoPage.count).toHaveText('1 item left');
@@ -26,7 +27,9 @@ test.describe('TodoMVC', { tag: [...apps.todomvc.tags] }, () => {
   });
 
   test('renames and deletes a todo', { tag: '@regression' }, async ({ todoPage }) => {
-    const [original, other, renamed] = buildTodoTitles(3) as [string, string, string];
+    const original = buildTodoTitle();
+    const other = buildTodoTitle();
+    const renamed = buildTodoTitle();
     await todoPage.add(original, other);
 
     await todoPage.rename(original, renamed);
@@ -37,7 +40,7 @@ test.describe('TodoMVC', { tag: [...apps.todomvc.tags] }, () => {
   });
 
   test('keeps todos after a reload', { tag: '@regression' }, async ({ page, todoPage }) => {
-    const [title] = buildTodoTitles(1) as [string];
+    const title = buildTodoTitle();
     await todoPage.add(title);
     await todoPage.toggle(title).check();
 

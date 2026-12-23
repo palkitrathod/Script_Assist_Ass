@@ -1,44 +1,15 @@
+// The list of apps under test. To add an app, add an entry here.
+
+export type AppName = 'saucedemo' | 'todomvc' | 'restful-booker';
+
 export interface AppConfig {
   kind: 'ui' | 'api';
-  /** Environment variable that holds the base URL. */
-  baseURLEnv: string;
-  /** Spec files that belong to this app, relative to tests/. */
-  testMatch: string[];
-  /** User names the app supports. Passwords come from the environment. */
-  roles: readonly string[];
-  /** Tags put on every describe block for this app. */
+  baseURLEnv: string; // environment variable that holds the base URL
+  testFiles: string[]; // spec files for this app, inside tests/
+  roles: string[]; // user types; passwords come from the environment
   tags: string[];
-  testIdAttribute?: string;
+  testIdAttribute?: string; // HTML attribute used by getByTestId()
 }
-
-export const apps = {
-  saucedemo: {
-    kind: 'ui',
-    baseURLEnv: 'SAUCE_BASE_URL',
-    testMatch: ['saucedemo/**/*.spec.ts', 'triage/**/*.spec.ts'],
-    roles: ['standard_user', 'locked_out_user', 'problem_user', 'performance_glitch_user'],
-    tags: ['@saucedemo'],
-    testIdAttribute: 'data-test',
-  },
-  todomvc: {
-    kind: 'ui',
-    baseURLEnv: 'TODOMVC_BASE_URL',
-    testMatch: ['todomvc/**/*.spec.ts'],
-    roles: [],
-    tags: ['@todomvc'],
-    testIdAttribute: 'data-testid',
-  },
-  'restful-booker': {
-    kind: 'api',
-    baseURLEnv: 'BOOKER_BASE_URL',
-    testMatch: ['restful-booker/**/*.spec.ts'],
-    roles: ['admin'],
-    tags: ['@restful-booker'],
-  },
-} satisfies Record<string, AppConfig>;
-
-export type AppName = keyof typeof apps;
-export type SauceRole = (typeof sauceRoles)[keyof typeof sauceRoles];
 
 export const sauceRoles = {
   standard: 'standard_user',
@@ -47,16 +18,43 @@ export const sauceRoles = {
   slow: 'performance_glitch_user',
 } as const;
 
-function isAppName(value: string): value is AppName {
-  return Object.hasOwn(apps, value);
-}
+export type SauceRole = (typeof sauceRoles)[keyof typeof sauceRoles];
 
-/** All apps, or only the one named by APP. */
-export function selectedApps(app = process.env.APP): [AppName, AppConfig][] {
-  const names = Object.keys(apps).filter(isAppName);
-  if (!app) return names.map((name) => [name, apps[name]]);
-  if (!isAppName(app)) {
-    throw new Error(`Unknown APP "${app}". Expected one of: ${names.join(', ')}`);
+export const apps: Record<AppName, AppConfig> = {
+  saucedemo: {
+    kind: 'ui',
+    baseURLEnv: 'SAUCE_BASE_URL',
+    testFiles: ['**/saucedemo/**/*.spec.ts', '**/triage/**/*.spec.ts'],
+    roles: Object.values(sauceRoles),
+    tags: ['@saucedemo'],
+    testIdAttribute: 'data-test',
+  },
+  todomvc: {
+    kind: 'ui',
+    baseURLEnv: 'TODOMVC_BASE_URL',
+    testFiles: ['**/todomvc/**/*.spec.ts'],
+    roles: [],
+    tags: ['@todomvc'],
+    testIdAttribute: 'data-testid',
+  },
+  'restful-booker': {
+    kind: 'api',
+    baseURLEnv: 'BOOKER_BASE_URL',
+    testFiles: ['**/restful-booker/**/*.spec.ts'],
+    roles: ['admin'],
+    tags: ['@restful-booker'],
+  },
+};
+
+/** Every app, or only the one named in the APP environment variable. */
+export function selectedApps(): AppName[] {
+  const allNames = Object.keys(apps) as AppName[];
+  const wanted = process.env.APP;
+  if (!wanted) return allNames;
+
+  const match = allNames.find((name) => name === wanted);
+  if (!match) {
+    throw new Error(`Unknown APP "${wanted}". Use one of: ${allNames.join(', ')}`);
   }
-  return [[app, apps[app]]];
+  return [match];
 }

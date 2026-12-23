@@ -1,8 +1,30 @@
-import { defineConfig, devices } from '@playwright/test';
-import { selectedApps } from './config/apps';
+import { defineConfig, devices, type Project } from '@playwright/test';
+import { apps, selectedApps, type AppName } from './config/apps';
 import { requireEnv } from './config/env';
 
 const isCI = Boolean(process.env.CI);
+
+/** Turns one entry of config/apps.ts into a Playwright project. */
+function buildProject(name: AppName): Project {
+  const app = apps[name];
+  const project: Project = { name: `${name}-${app.kind}`, testMatch: app.testFiles };
+  const baseURL = requireEnv(app.baseURLEnv);
+
+  if (app.kind === 'ui') {
+    project.use = {
+      ...devices['Desktop Chrome'],
+      baseURL,
+      testIdAttribute: app.testIdAttribute,
+    };
+  } else {
+    project.use = { baseURL, extraHTTPHeaders: { Accept: 'application/json' } };
+    // Restful-Booker resets every 10 minutes, which can happen in the middle of a test.
+    // One local retry covers that, and the report still shows the test as "flaky".
+    if (!isCI) project.retries = 1;
+  }
+
+  return project;
+}
 
 export default defineConfig({
   testDir: './tests',
@@ -12,26 +34,12 @@ export default defineConfig({
   workers: isCI ? 4 : undefined,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  reporter: isCI
-    ? [['github'], ['list'], ['html', { open: 'never' }]]
-    : [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], ...(isCI ? [['github'] as const] : [])],
   use: {
     actionTimeout: 10_000,
     navigationTimeout: 20_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: selectedApps().map(([name, app]) => ({
-    name: `${name}-${app.kind}`,
-    // Restful-Booker wipes data and tokens every 10 minutes, which can land mid-test.
-    // One local retry covers that; Playwright still reports the test as "flaky".
-    ...(app.kind === 'api' && !isCI ? { retries: 1 } : {}),
-    testMatch: app.testMatch.map((glob) => `**/${glob}`),
-    use: {
-      baseURL: requireEnv(app.baseURLEnv),
-      ...(app.kind === 'ui'
-        ? { ...devices['Desktop Chrome'], testIdAttribute: app.testIdAttribute }
-        : { extraHTTPHeaders: { Accept: 'application/json' } }),
-    },
-  })),
+  projects: selectedApps().map(buildProject),
 });

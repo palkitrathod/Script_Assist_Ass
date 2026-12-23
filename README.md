@@ -53,6 +53,18 @@ tests/       specs per app, plus triage/
 docs/        TRIAGE, RELIABILITY, AI_USAGE
 ```
 
+## Reading the code
+
+Follow one test from top to bottom:
+
+1. `tests/saucedemo/checkout.spec.ts`: what is being tested, written with page object methods.
+2. `fixtures/saucedemo.ts`: where `inventoryPage`, `cartPage` and the logged-in session come from.
+3. `pages/saucedemo/`: the locators and actions for each screen.
+4. `config/apps.ts` and `playwright.config.ts`: how each app becomes a Playwright project.
+
+For the API, start at `tests/restful-booker/lifecycle.spec.ts`, then `fixtures/booker.ts`,
+`fixtures/TestBookings.ts` (test data and cleanup) and `api/BookingClient.ts`.
+
 ## Main design decisions
 
 - **One registry drives everything.** `config/apps.ts` holds each app's kind, base URL variable,
@@ -100,7 +112,7 @@ unknown ID returns 405 instead of 404.
 
 ## Onboarding a third app
 
-1. Add an entry to `config/apps.ts` (kind, base URL variable, specs, roles, tags, test-id attribute).
+1. Add an entry to `config/apps.ts` (and its name to `AppName`).
 2. Add its base URL (and any credentials) to `.env.example`, your `.env`, and CI secrets if private.
 3. Add page objects under `pages/<app>/` (or an API client under `api/`).
 4. Add `fixtures/<app>.ts` exporting `test` and `expect`.
