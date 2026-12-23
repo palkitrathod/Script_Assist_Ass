@@ -1,6 +1,6 @@
 import { apps, sauceRoles } from '../../config/apps';
 import { expect, test } from '../../fixtures/saucedemo';
-import { customer } from '../../test-data/customers';
+import { buildCustomer } from '../../test-data/customers';
 import { products } from '../../test-data/products';
 import { formatPrice, parsePrice } from '../../utils/price';
 
@@ -23,7 +23,7 @@ test.describe('Checkout', { tag: [...apps.saucedemo.tags, '@standard_user'] }, (
       await expect(cartPage.products.names).toHaveText(basket.map((p) => p.name));
 
       await cartPage.checkout();
-      await checkoutPage.fillCustomer(customer);
+      await checkoutPage.fillCustomer(buildCustomer());
       await checkoutPage.continue();
 
       await expect(checkoutPage.subtotal).toHaveText(`Item total: ${formatPrice(itemTotal)}`);
@@ -41,7 +41,7 @@ test.describe('Checkout', { tag: [...apps.saucedemo.tags, '@standard_user'] }, (
     { tag: '@regression' },
     async ({ page, checkoutPage }) => {
       await checkoutPage.goto();
-      await checkoutPage.fillCustomer({ ...customer, postalCode: '' });
+      await checkoutPage.fillCustomer(buildCustomer({ postalCode: '' }));
       await checkoutPage.continue();
 
       await expect(checkoutPage.error).toContainText('Postal Code is required');

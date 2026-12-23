@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker';
 import { bookingSchema, createdBookingSchema } from '../../api/schemas';
 import { apps } from '../../config/apps';
 import { expect, test } from '../../fixtures/booker';
@@ -29,7 +30,7 @@ test.describe('Booking lifecycle', { tag: [...apps['restful-booker'].tags] }, ()
     { tag: '@regression' },
     async ({ client, authClient, bookings }) => {
       const { bookingid } = await bookings.create();
-      const replacement = buildBooking({ firstname: 'Replaced', totalprice: 999 });
+      const replacement = buildBooking();
 
       const response = await authClient.update(bookingid, replacement);
 
@@ -44,7 +45,10 @@ test.describe('Booking lifecycle', { tag: [...apps['restful-booker'].tags] }, ()
     { tag: '@regression' },
     async ({ client, authClient, bookings }) => {
       const { bookingid, booking } = await bookings.create();
-      const changes = { firstname: 'Patched', depositpaid: false };
+      const changes = {
+        firstname: `${booking.firstname}-${faker.string.alpha(4)}`,
+        depositpaid: !booking.depositpaid,
+      };
 
       const response = await authClient.patch(bookingid, changes);
 

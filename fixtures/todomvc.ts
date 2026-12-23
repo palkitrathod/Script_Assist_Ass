@@ -1,5 +1,5 @@
-import { test as base } from '@playwright/test';
 import { TodoPage } from '../pages/todomvc/TodoPage';
+import { test as base } from './base';
 
 export const test = base.extend<{ todoPage: TodoPage }>({
   todoPage: async ({ page }, use) => {

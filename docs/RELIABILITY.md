@@ -39,3 +39,6 @@ treat the reset handling as reasoned and not proven by these runs.
   assertions only.
 - Sauce Demo changes the URL before rendering: tests wait on elements, not URLs.
 - Shared state: each test has its own context and cart; API data uses unique surnames.
+
+After moving test inputs to seeded Faker data, the same command was run once more on the final
+code: **170 passed, 0 failed, 0 flaky**.

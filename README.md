@@ -7,7 +7,7 @@ CI: [workflow runs](https://github.com/palkitrathod/Script_Assist_Ass/actions/wo
 
 ## Setup (under 5 minutes)
 
-Needs Node 20 or newer (Playwright 1.66 requires it; Node 18 is end-of-life). CI and local runs use Node 22.
+Needs Node 20.19+ or 22.13+ (required by Playwright 1.66 and Faker 10; Node 18 is end-of-life). CI and local runs use Node 22.
 
 ```bash
 npm ci
@@ -47,7 +47,7 @@ config/      app registry (apps.ts) and environment loading
 pages/       page objects, one folder per app
 api/         Restful-Booker client and Zod schemas
 fixtures/    typed fixtures, one file per app
-test-data/   products, customers, booking builder
+test-data/   Faker builders (customers, bookings, todos) and the product catalog
 utils/       small pure helpers
 tests/       specs per app, plus triage/
 docs/        TRIAGE, RELIABILITY, AI_USAGE
@@ -63,6 +63,10 @@ docs/        TRIAGE, RELIABILITY, AI_USAGE
 - **Role login once per worker.** `test.use({ role })` supplies an in-memory `storageState`. The
   app's session cookie lasts 10 minutes, so the fixture logs in again after 8. Nothing is written
   to disk.
+- **Generated inputs, fixed expectations.** Customers, bookings, todo titles and invalid
+  credentials come from Faker. The product catalog, user names and app messages stay fixed because
+  they are what the tests assert against. Each test records a `faker-seed` annotation in the report;
+  replay a failure with `FAKER_SEED=<seed> npx playwright test <file>`.
 - **Test data owns its cleanup.** The `bookings` fixture deletes what it created in teardown,
   whether or not the test passed. No test relies on existing data.
 - **Slow user:** longer timeouts on the two assertions that need them, plus `test.slow()` for that

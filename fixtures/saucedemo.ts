@@ -1,4 +1,4 @@
-import { test as base, type Browser, type BrowserContextOptions } from '@playwright/test';
+import { type Browser, type BrowserContextOptions } from '@playwright/test';
 import type { SauceRole } from '../config/apps';
 import { requireEnv } from '../config/env';
 import { CartPage } from '../pages/saucedemo/CartPage';
@@ -6,6 +6,7 @@ import { CheckoutPage } from '../pages/saucedemo/CheckoutPage';
 import { InventoryPage } from '../pages/saucedemo/InventoryPage';
 import { LoginPage } from '../pages/saucedemo/LoginPage';
 import { ProductPage } from '../pages/saucedemo/ProductPage';
+import { test as base } from './base';
 
 type StorageState = Exclude<BrowserContextOptions['storageState'], string | undefined>;
 

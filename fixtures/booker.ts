@@ -1,4 +1,4 @@
-import { expect, test as base, type APIResponse } from '@playwright/test';
+import { expect, type APIResponse } from '@playwright/test';
 import { BookingClient } from '../api/BookingClient';
 import {
   createdBookingSchema,
@@ -8,6 +8,7 @@ import {
 } from '../api/schemas';
 import { requireEnv } from '../config/env';
 import { buildBooking } from '../test-data/bookings';
+import { test as base } from './base';
 
 // The hosted service sleeps when idle and can take a while to wake.
 const WAKE_TIMEOUT_MS = 60_000;

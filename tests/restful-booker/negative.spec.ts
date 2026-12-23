@@ -1,8 +1,10 @@
+import { faker } from '@faker-js/faker';
 import { authErrorSchema, createdBookingSchema } from '../../api/schemas';
 import { apps } from '../../config/apps';
 import { requireEnv } from '../../config/env';
 import { expect, test } from '../../fixtures/booker';
 import { buildBooking } from '../../test-data/bookings';
+import { invalidToken, wrongPassword } from '../../test-data/invalid';
 
 const MISSING_ID = 999_999_999;
 
@@ -11,7 +13,7 @@ test.describe(
   { tag: [...apps['restful-booker'].tags, '@regression'] },
   () => {
     test('wrong password returns no token', async ({ client }) => {
-      const response = await client.auth(requireEnv('BOOKER_USERNAME'), 'not-the-password');
+      const response = await client.auth(requireEnv('BOOKER_USERNAME'), wrongPassword());
 
       // Quirk: the API answers 200, not 401.
       expect(response.status()).toBe(200);
@@ -23,10 +25,12 @@ test.describe(
       { tag: '@smoke' },
       async ({ client, bookings }) => {
         const { bookingid, booking } = await bookings.create();
-        const intruder = client.withToken('invalid-token');
+        const intruder = client.withToken(invalidToken());
 
         expect((await intruder.update(bookingid, buildBooking())).status()).toBe(403);
-        expect((await intruder.patch(bookingid, { firstname: 'Hacked' })).status()).toBe(403);
+        expect(
+          (await intruder.patch(bookingid, { firstname: faker.person.firstName() })).status(),
+        ).toBe(403);
         expect((await intruder.delete(bookingid)).status()).toBe(403);
         expect(await (await client.get(bookingid)).json()).toEqual(booking);
       },
@@ -45,7 +49,7 @@ test.describe(
     });
 
     test('a payload missing required fields is rejected', async ({ client }) => {
-      const response = await client.create({ firstname: 'OnlyThis' });
+      const response = await client.create({ firstname: faker.person.firstName() });
 
       // Defect: should be 400 with a message; the API crashes with 500.
       expect(response.status()).toBe(500);

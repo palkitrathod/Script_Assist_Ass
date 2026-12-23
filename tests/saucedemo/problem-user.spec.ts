@@ -8,7 +8,7 @@
  */
 import { apps, sauceRoles } from '../../config/apps';
 import { expect, test } from '../../fixtures/saucedemo';
-import { customer } from '../../test-data/customers';
+import { buildCustomer } from '../../test-data/customers';
 import { catalog, pricesAscending, products } from '../../test-data/products';
 import { formatPrice } from '../../utils/price';
 
@@ -74,6 +74,7 @@ test.describe(
     test('BUG-6: checkout keeps first and last name apart', async ({ checkoutPage }) => {
       test.fail(true, 'Typing a last name overwrites the first name, so checkout is impossible');
 
+      const customer = buildCustomer();
       await checkoutPage.goto();
       await checkoutPage.fillCustomer(customer);
       await expect(checkoutPage.firstName).toHaveValue(customer.firstName, {
