@@ -1,0 +1,43 @@
+{
+  "name": "script-assist-playwright",
+  "version": "1.0.0",
+  "description": "Playwright + TypeScript framework for Sauce Demo, TodoMVC and Restful-Booker",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --project=saucedemo-ui --project=todomvc-ui",
+    "test:api": "playwright test --project=restful-booker-api",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/palkitrathod/Script_Assist_Ass.git"
+  },
+  "bugs": {
+    "url": "https://github.com/palkitrathod/Script_Assist_Ass/issues"
+  },
+  "homepage": "https://github.com/palkitrathod/Script_Assist_Ass#readme",
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "dotenv": "^18.0.10",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.77.0",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}
