@@ -3,7 +3,7 @@
 Playwright + TypeScript (strict) framework covering Sauce Demo (UI), TodoMVC (UI) and
 Restful-Booker (API).
 
-CI: [workflow runs](https://github.com/palkitrathod/Script_Assist_Ass/actions/workflows/tests.yml). Successful run: [smoke on push, 8 passed, HTML report attached](https://github.com/palkitrathod/Script_Assist_Ass/actions/runs/51258943910).
+CI: [workflow runs](https://github.com/palkitrathod/Script_Assist_Ass/actions/workflows/tests.yml). Successful runs: [full suite, 34 passed](https://github.com/palkitrathod/Script_Assist_Ass/actions/runs/51276253861) and [smoke on push, 8 passed](https://github.com/palkitrathod/Script_Assist_Ass/actions/runs/51258943910).
 
 ## Setup (under 5 minutes)
 
