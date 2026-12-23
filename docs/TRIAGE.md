@@ -16,17 +16,17 @@ Test 1 is where the timing-dependent (random) risks are.
 
 ## Problems, ranked by impact
 
-| # | Problem | Why it is flaky or misleading |
-|---|---------|-------------------------------|
-| 1 | Test 2 depends on test 1's login and cart | Tests do not share a context. It fails deterministically, and could never verify "test 1's cart" anyway. |
-| 2 | Shared `cartCount` variable and `serial` mode | Couples the tests. A failure in test 1 skips test 2, a retry re-runs the whole group, and running test 2 alone leaves the variable `undefined`. The final assertion re-checks test 1's number, not anything on the checkout page. |
-| 3 | `count()` on the badge, then `expect(...).toBe(1)` | `count()` does not wait, so a slow render gives 0. It also counts badge *elements*, not the number shown: with 5 items in the cart it still returns 1. |
-| 4 | `waitForTimeout(3000)` | A guess about speed. Too short on a slow CI runner, wasted time everywhere else, and it hides what the test is really waiting for. |
-| 5 | `click('#checkout', { force: true })` with nothing asserted after | `force` skips the checks that the button is visible and enabled, so it can "click" something a user cannot. Nothing verifies that checkout opened. |
-| 6 | Positional XPath `div[1]//button` | Picks whatever is first. A sort, A/B change or wrapper `div` changes which item is added, or breaks the locator. |
-| 7 | `$29.99` read once with `textContent()` | No retry on the value. With two items in the cart it throws a strict mode violation. The price is tied to an item the test never names. |
-| 8 | Hard-coded URL and credentials | Cannot target another environment, and normalises committing credentials. |
-| 9 | No page objects, fixtures or tags; login done through the UI inside the test | Duplication, slower runs, and the test cannot be selected as smoke or regression. |
+| #   | Problem                                                                      | Why it is flaky or misleading                                                                                                                                                                                                     |
+| --- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Test 2 depends on test 1's login and cart                                    | Tests do not share a context. It fails deterministically, and could never verify "test 1's cart" anyway.                                                                                                                          |
+| 2   | Shared `cartCount` variable and `serial` mode                                | Couples the tests. A failure in test 1 skips test 2, a retry re-runs the whole group, and running test 2 alone leaves the variable `undefined`. The final assertion re-checks test 1's number, not anything on the checkout page. |
+| 3   | `count()` on the badge, then `expect(...).toBe(1)`                           | `count()` does not wait, so a slow render gives 0. It also counts badge _elements_, not the number shown: with 5 items in the cart it still returns 1.                                                                            |
+| 4   | `waitForTimeout(3000)`                                                       | A guess about speed. Too short on a slow CI runner, wasted time everywhere else, and it hides what the test is really waiting for.                                                                                                |
+| 5   | `click('#checkout', { force: true })` with nothing asserted after            | `force` skips the checks that the button is visible and enabled, so it can "click" something a user cannot. Nothing verifies that checkout opened.                                                                                |
+| 6   | Positional XPath `div[1]//button`                                            | Picks whatever is first. A sort, A/B change or wrapper `div` changes which item is added, or breaks the locator.                                                                                                                  |
+| 7   | `$29.99` read once with `textContent()`                                      | No retry on the value. With two items in the cart it throws a strict mode violation. The price is tied to an item the test never names.                                                                                           |
+| 8   | Hard-coded URL and credentials                                               | Cannot target another environment, and normalises committing credentials.                                                                                                                                                         |
+| 9   | No page objects, fixtures or tags; login done through the UI inside the test | Duplication, slower runs, and the test cannot be selected as smoke or regression.                                                                                                                                                 |
 
 ## PR review
 
